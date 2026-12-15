@@ -84,6 +84,8 @@ final class MarketDataService {
                 id: target.code.lowercased(),
                 currencyCode: target.code,
                 currencyName: target.name,
+                bankName: "Vietcombank",
+                sourceName: "Open Exchange",
                 buyCash: (midVnd * 0.994).rounded(),
                 buyTransfer: (midVnd * 0.996).rounded(),
                 sell: sellPrice,
@@ -139,7 +141,7 @@ final class MarketDataService {
                         id: "nhan-9999",
                         name: rawName.isEmpty ? "Vàng nhẫn 9999" : rawName,
                         category: .ring,
-                        source: "vang.today",
+                        source: "Vang.today",
                         unit: "VNĐ/lượng",
                         buyPrice: buy,
                         sellPrice: sell,
@@ -152,7 +154,7 @@ final class MarketDataService {
                         id: "sjc-bar",
                         name: rawName.isEmpty ? "Vàng miếng SJC" : rawName,
                         category: .bar,
-                        source: "vang.today",
+                        source: "Vang.today",
                         unit: "VNĐ/lượng",
                         buyPrice: buy,
                         sellPrice: sell,
@@ -171,12 +173,13 @@ final class MarketDataService {
 
     private func fetchInterestRates() async throws -> [InterestRateItem] {
         guard let url = interestRatesURL else {
-            return SampleMarketData.placeholder.interestRates
+            return SampleMarketData.defaultVietnamInterestRates
         }
         let (data, response) = try await session.data(from: url)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw MarketDataError.invalidResponse
         }
-        return try JSONDecoder().decode([InterestRateItem].self, from: data)
+        let decoded = try JSONDecoder().decode([InterestRateItem].self, from: data)
+        return decoded.isEmpty ? SampleMarketData.defaultVietnamInterestRates : decoded
     }
 }

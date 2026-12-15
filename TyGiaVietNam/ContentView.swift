@@ -15,9 +15,57 @@ struct ContentView: View {
     @State private var isLoading = false
     @State private var selectedTab = 0
     @State private var chartContext: SelectedChartContext?
+    @State private var selectedSource: MarketSourceOption = .all
+    @State private var selectedBank: VNBankCode = .all
 
     private let service = MarketDataService()
     private let cache = CacheManager.shared
+
+    private var filteredGoldPrices: [GoldPriceItem] {
+        dashboard.goldPrices.filter { gold in
+            switch selectedSource {
+            case .all, .vangToday:
+                return true
+            case .openExchange, .vietnamBanks:
+                return false
+            }
+        }
+    }
+
+    private var filteredExchangeRates: [ExchangeRateItem] {
+        dashboard.exchangeRates.compactMap { baseRate in
+            // Lọc theo nguồn dữ liệu
+            switch selectedSource {
+            case .all:
+                break
+            case .openExchange:
+                break
+            case .vietnamBanks:
+                break
+            case .vangToday:
+                return nil
+            }
+
+            let buyVal = (baseRate.buyTransfer * selectedBank.usdBuyFactor).rounded()
+            let sellVal = (baseRate.sell * selectedBank.usdSellFactor).rounded()
+            let prevSellVal = baseRate.previousSell.map { ($0 * selectedBank.usdSellFactor).rounded() }
+            let displayBank = selectedBank == .all ? "Vietcombank" : selectedBank.rawValue
+            let displaySource = selectedSource == .vietnamBanks ? "Ngân hàng VN" : baseRate.sourceName
+
+            return ExchangeRateItem(
+                id: "\(baseRate.id)_\(selectedBank.rawValue)",
+                currencyCode: baseRate.currencyCode,
+                currencyName: baseRate.currencyName,
+                bankName: displayBank,
+                sourceName: displaySource,
+                buyCash: (baseRate.buyCash * selectedBank.usdBuyFactor).rounded(),
+                buyTransfer: buyVal,
+                sell: sellVal,
+                previousSell: prevSellVal,
+                updatedAt: baseRate.updatedAt
+            )
+        }
+    }
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -55,7 +103,7 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Tab 1: Thị trường Vàng miếng, Vàng nhẫn & Tỷ giá
+    // MARK: - Tab 1: Thị trường (Chọn nhiều nguồn & ngân hàng + Vàng miếng/nhẫn + Biểu đồ)
 
     private var overviewTab: some View {
         NavigationStack {
@@ -63,56 +111,63 @@ struct ContentView: View {
                 VStack(spacing: 18) {
                     heroHeaderCard
 
-                    // Giá vàng miếng & vàng nhẫn
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Label("Giá vàng trong nước", systemImage: "sparkles")
-                                .font(.headline)
-                            Spacer()
-                            Text("Chạm thẻ xem biểu đồ")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                    // Bộ chọn nguồn dữ liệu & ngân hàng
+                    filterSelectorsCard
 
-                        ForEach(dashboard.goldPrices) { gold in
-                            Button {
-                                openGoldChart(gold)
-                            } label: {
-                                goldCardView(gold)
+                    // Giá vàng miếng & vàng nhẫn
+                    if !filteredGoldPrices.isEmpty {
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack {
+                                Label("Giá vàng trong nước", systemImage: "sparkles")
+                                    .font(.headline)
+                                Spacer()
+                                Text("Chạm thẻ xem biểu đồ")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                             }
-                            .buttonStyle(.plain)
+
+                            ForEach(filteredGoldPrices) { gold in
+                                Button {
+                                    openGoldChart(gold)
+                                } label: {
+                                    goldCardView(gold)
+                                }
+                                .buttonStyle(.plain)
+                            }
                         }
                     }
 
                     // Tỷ giá ngoại tệ
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Label("Tỷ giá ngoại tệ", systemImage: "dollarsign.arrow.circlepath")
-                                .font(.headline)
-                            Spacer()
-                            Text("Chạm để xem biểu đồ")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                    if !filteredExchangeRates.isEmpty {
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack {
+                                Label("Tỷ giá ngoại tệ", systemImage: "dollarsign.arrow.circlepath")
+                                    .font(.headline)
+                                Spacer()
+                                Text(selectedBank == .all ? "Chuẩn tham khảo" : selectedBank.rawValue)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.teal)
+                            }
 
-                        VStack(spacing: 0) {
-                            ForEach(dashboard.exchangeRates) { rate in
-                                Button {
-                                    openRateChart(rate)
-                                } label: {
-                                    rateRowView(rate)
-                                }
-                                .buttonStyle(.plain)
+                            VStack(spacing: 0) {
+                                ForEach(filteredExchangeRates) { rate in
+                                    Button {
+                                        openRateChart(rate)
+                                    } label: {
+                                        rateRowView(rate)
+                                    }
+                                    .buttonStyle(.plain)
 
-                                if rate.id != dashboard.exchangeRates.last?.id {
-                                    Divider()
-                                        .padding(.leading, 52)
+                                    if rate.id != filteredExchangeRates.last?.id {
+                                        Divider()
+                                            .padding(.leading, 52)
+                                    }
                                 }
                             }
+                            .background(Color(.secondarySystemGroupedBackground))
+                            .clipShape(RoundedRectangle(cornerRadius: 20))
+                            .shadow(color: .black.opacity(0.04), radius: 8, y: 3)
                         }
-                        .background(Color(.secondarySystemGroupedBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 20))
-                        .shadow(color: .black.opacity(0.04), radius: 8, y: 3)
                     }
                 }
                 .padding()
@@ -141,13 +196,70 @@ struct ContentView: View {
         }
     }
 
+    private var filterSelectorsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // Chọn nguồn dữ liệu
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Chọn nguồn dữ liệu")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(MarketSourceOption.allCases) { src in
+                            Button {
+                                selectedSource = src
+                            } label: {
+                                Text(src.rawValue)
+                                    .font(.caption.weight(.semibold))
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(selectedSource == src ? Color.teal : Color(.tertiarySystemGroupedBackground))
+                                    .foregroundStyle(selectedSource == src ? .white : .primary)
+                                    .clipShape(Capsule())
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Chọn ngân hàng
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Chọn ngân hàng")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(VNBankCode.allCases) { bank in
+                            Button {
+                                selectedBank = bank
+                            } label: {
+                                Text(bank.rawValue)
+                                    .font(.caption.weight(.semibold))
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(selectedBank == bank ? Color.blue : Color(.tertiarySystemGroupedBackground))
+                                    .foregroundStyle(selectedBank == bank ? .white : .primary)
+                                    .clipShape(Capsule())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+    }
+
     // MARK: - Tab 2: Đổi tiền hai chiều
 
     private var converterTab: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    CurrencyConverterView(rates: dashboard.exchangeRates)
+                    CurrencyConverterView(rates: filteredExchangeRates.isEmpty ? dashboard.exchangeRates : filteredExchangeRates)
                 }
                 .padding()
             }
@@ -189,7 +301,7 @@ struct ContentView: View {
             }
 
             HStack(spacing: 12) {
-                if let usd = dashboard.exchangeRates.first(where: { $0.currencyCode == "USD" }) {
+                if let usd = (filteredExchangeRates.first(where: { $0.currencyCode == "USD" }) ?? dashboard.exchangeRates.first(where: { $0.currencyCode == "USD" })) {
                     quickMetricPill(title: "USD Bán ra", value: VNFormat.vnd(usd.sell), trend: usd.trend)
                 }
                 if let sjc = dashboard.goldPrices.first {
@@ -248,7 +360,7 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(gold.name)
                             .font(.headline)
-                        Text("\(gold.category.rawValue) • \(gold.updatedAt)")
+                        Text("\(gold.category.rawValue) • \(gold.source) • \(gold.updatedAt)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -307,7 +419,7 @@ struct ContentView: View {
                         deltaText: VNFormat.deltaVND(rate.delta)
                     )
                 }
-                Text(rate.currencyName)
+                Text("\(rate.currencyName) • \(rate.bankName)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -317,7 +429,7 @@ struct ContentView: View {
             VStack(alignment: .trailing, spacing: 3) {
                 Text("Bán ra: \(VNFormat.vnd(rate.sell))")
                     .font(.subheadline.bold())
-                Text("Mua chuyển khoản: \(VNFormat.vnd(rate.buyTransfer))")
+                Text("Thu vào: \(VNFormat.vnd(rate.buyTransfer))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -347,10 +459,11 @@ struct ContentView: View {
     }
 
     private func openRateChart(_ rate: ExchangeRateItem) {
-        let pts = cache.history(for: "fx_\(rate.id)")
+        let baseKey = rate.currencyCode.lowercased()
+        let pts = cache.history(for: "fx_\(baseKey)")
         chartContext = SelectedChartContext(
             title: "\(rate.currencyCode) / VNĐ",
-            subtitle: "\(rate.currencyName) • Giá ngân hàng bán ra",
+            subtitle: "\(rate.currencyName) • \(rate.bankName) • Giá bán ra",
             unit: "VNĐ",
             currentPrice: rate.sell,
             trend: rate.trend,

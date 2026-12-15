@@ -3,9 +3,10 @@ import SwiftUI
 struct CurrencyConverterView: View {
     let rates: [ExchangeRateItem]
 
-    @State private var amountText: String = "1.000.000"
+    @State private var amountText: String = "100"
     @State private var selectedCurrencyCode: String = "USD"
-    @State private var isVndToForeign: Bool = true
+    // Mặc định isVndToForeign = false -> Chuyển từ ngoại tệ (mặc định USD) sang Tiền Việt Nam (VNĐ)
+    @State private var isVndToForeign: Bool = false
     @FocusState private var isInputFocused: Bool
 
     private var supportedRates: [ExchangeRateItem] {
@@ -22,12 +23,32 @@ struct CurrencyConverterView: View {
         supportedRates.first(where: { $0.currencyCode == selectedCurrencyCode }) ?? supportedRates[0]
     }
 
+    /// Giá ngân hàng thu vào (mua vào chuyển khoản / tiền mặt)
+    private var bankBuyRate: Double {
+        selectedRate.buyTransfer > 0 ? selectedRate.buyTransfer : selectedRate.buyCash
+    }
+
+    /// Giá ngân hàng bán ra
+    private var bankSellRate: Double {
+        selectedRate.sell
+    }
+
     private var numericAmount: Double {
         return VNFormat.parse(amountText)
     }
 
-    private var convertedAmount: Double {
-        let bankSellRate = selectedRate.sell
+    /// Quy đổi theo giá ngân hàng thu vào (khi khách bán ngoại tệ lấy VNĐ)
+    private var convertedByBankBuy: Double {
+        guard bankBuyRate > 0 else { return 0 }
+        if isVndToForeign {
+            return numericAmount / bankBuyRate
+        } else {
+            return numericAmount * bankBuyRate
+        }
+    }
+
+    /// Quy đổi theo giá ngân hàng bán ra (khi khách mua ngoại tệ bằng VNĐ)
+    private var convertedByBankSell: Double {
         guard bankSellRate > 0 else { return 0 }
         if isVndToForeign {
             return numericAmount / bankSellRate
@@ -43,8 +64,8 @@ struct CurrencyConverterView: View {
                     .font(.headline)
                     .foregroundStyle(.primary)
                 Spacer()
-                Text("Giá ngân hàng bán ra")
-                    .font(.caption.weight(.semibold))
+                Text(isVndToForeign ? "VNĐ → \(selectedRate.currencyCode)" : "\(selectedRate.currencyCode) → VNĐ")
+                    .font(.caption.weight(.bold))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
                     .background(Color.blue.opacity(0.12))
@@ -52,7 +73,7 @@ struct CurrencyConverterView: View {
                     .clipShape(Capsule())
             }
 
-            // Chọn nhanh USD / Bảng Anh / Ngoại tệ khác
+            // Chọn ngoại tệ (Mặc định USD, có GBP, EUR...)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(supportedRates) { item in
@@ -81,7 +102,7 @@ struct CurrencyConverterView: View {
 
             // Khung nhập số tiền nguồn có tự động chèn dấu chấm
             VStack(alignment: .leading, spacing: 6) {
-                Text(isVndToForeign ? "Số tiền Việt Nam cần đổi (VNĐ)" : "Số tiền ngoại tệ cần đổi (\(selectedRate.currencyName))")
+                Text(isVndToForeign ? "Số tiền Việt Nam cần đổi (VNĐ)" : "Số tiền \(selectedRate.currencyName) cần đổi sang Tiền Việt")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -150,16 +171,21 @@ struct CurrencyConverterView: View {
                 }
             }
 
-            // Nút đảo chiều quy đổi
+            // Thông tin tỷ giá ngân hàng thu vào & bán ra + Nút đảo chiều
             HStack {
-                Text("Tỷ giá bán ra: 1 \(selectedRate.currencyCode) = \(VNFormat.vnd(selectedRate.sell))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("NH thu vào: \(VNFormat.vnd(bankBuyRate))")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    Text("NH bán ra: \(VNFormat.vnd(bankSellRate))")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
                 Button {
                     withAnimation(.spring(response: 0.3)) {
                         isVndToForeign.toggle()
-                        amountText = isVndToForeign ? "1.000.000" : "100"
+                        amountText = isVndToForeign ? "10.000.000" : "100"
                     }
                 } label: {
                     Label("Đảo chiều", systemImage: "arrow.up.arrow.down")
@@ -172,25 +198,62 @@ struct CurrencyConverterView: View {
                 }
             }
 
-            // Kết quả quy đổi
-            VStack(alignment: .leading, spacing: 4) {
-                Text(isVndToForeign ? "Số tiền nhận được (\(selectedRate.currencyName))" : "Số tiền nhận được (Tiền Việt Nam)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                HStack(alignment: .firstTextBaseline) {
-                    Text(isVndToForeign ? VNFormat.decimal(convertedAmount, fractionDigits: 2) : VNFormat.integer(convertedAmount))
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
-                        .foregroundStyle(.green)
-                    Text(isVndToForeign ? selectedRate.currencyCode : "VNĐ")
-                        .font(.headline)
-                        .foregroundStyle(.green)
+            // Hiển thị đồng thời kết quả theo Giá ngân hàng thu vào và Giá ngân hàng bán ra
+            VStack(spacing: 10) {
+                // Theo giá ngân hàng thu vào
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Theo giá ngân hàng thu vào")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.green)
+                        Spacer()
+                        Text("Tỷ giá \(VNFormat.vnd(bankBuyRate))")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(isVndToForeign ? VNFormat.decimal(convertedByBankBuy, fractionDigits: 2) : VNFormat.vnd(convertedByBankBuy))
+                            .font(.system(size: 24, weight: .bold, design: .rounded))
+                            .foregroundStyle(.green)
+                        if isVndToForeign {
+                            Text(selectedRate.currencyCode)
+                                .font(.subheadline.bold())
+                                .foregroundStyle(.green)
+                        }
+                    }
                 }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.green.opacity(0.1))
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+
+                // Theo giá ngân hàng bán ra
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Theo giá ngân hàng bán ra")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.blue)
+                        Spacer()
+                        Text("Tỷ giá \(VNFormat.vnd(bankSellRate))")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(isVndToForeign ? VNFormat.decimal(convertedByBankSell, fractionDigits: 2) : VNFormat.vnd(convertedByBankSell))
+                            .font(.system(size: 24, weight: .bold, design: .rounded))
+                            .foregroundStyle(.blue)
+                        if isVndToForeign {
+                            Text(selectedRate.currencyCode)
+                                .font(.subheadline.bold())
+                                .foregroundStyle(.blue)
+                        }
+                    }
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.blue.opacity(0.1))
+                .clipShape(RoundedRectangle(cornerRadius: 14))
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.green.opacity(0.1))
-            .clipShape(RoundedRectangle(cornerRadius: 14))
         }
         .padding()
         .background(Color(.secondarySystemGroupedBackground))
