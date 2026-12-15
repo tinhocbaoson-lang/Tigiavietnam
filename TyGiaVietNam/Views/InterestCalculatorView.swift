@@ -8,25 +8,44 @@ enum InterestCalculationMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+enum InterestPayoutType: String, CaseIterable, Identifiable {
+    case endOfTerm = "Lãi cuối kỳ"
+    case monthly = "Lãi hàng tháng"
+    case compound = "Lãi kép nhập gốc"
+
+    var id: String { rawValue }
+}
+
 struct InterestCalculatorView: View {
     let items: [InterestRateItem]
 
-    @State private var depositText: String = "100.000.000"
-    @State private var selectedBank: String = "Vietcombank"
-    @State private var selectedTermMonths: Int = 12
-    @State private var demandDays: Int = 30
-    @State private var calcMode: InterestCalculationMode = .customDates
+    @AppStorage("int_saved_deposit") private var depositText: String = "100.000.000"
+    @AppStorage("int_saved_bank") private var selectedBank: String = "Vietcombank"
+    @AppStorage("int_saved_term") private var selectedTermMonths: Int = 12
+    @AppStorage("int_saved_demand_days") private var demandDays: Int = 30
+    @AppStorage("int_saved_mode") private var savedModeRaw: String = InterestCalculationMode.customDates.rawValue
+    @AppStorage("int_saved_payout") private var savedPayoutRaw: String = InterestPayoutType.endOfTerm.rawValue
+    @AppStorage("int_saved_custom_rate") private var customRateText: String = "4,60"
+    @AppStorage("int_saved_custom_active") private var isCustomRateActive: Bool = false
+
     @State private var startDate: Date = .now
     @State private var endDate: Date = Calendar.current.date(byAdding: .year, value: 1, to: .now) ?? .now
-
-    @State private var customRateText: String = "4,60"
-    @State private var isCustomRateActive: Bool = false
     @State private var rateSliderValue: Double = 4.6
 
     @FocusState private var isDepositFocused: Bool
     @FocusState private var isRateFocused: Bool
 
     private let calendar = Calendar.current
+
+    private var calcMode: InterestCalculationMode {
+        get { InterestCalculationMode(rawValue: savedModeRaw) ?? .customDates }
+        nonmutating set { savedModeRaw = newValue.rawValue }
+    }
+
+    private var payoutType: InterestPayoutType {
+        get { InterestPayoutType(rawValue: savedPayoutRaw) ?? .endOfTerm }
+        nonmutating set { savedPayoutRaw = newValue.rawValue }
+    }
 
     private var isAnyFieldFocused: Bool {
         isDepositFocused || isRateFocused
@@ -101,6 +120,16 @@ struct InterestCalculatorView: View {
         return defaultAnnualRatePercent
     }
 
+    private var effectiveDurationYears: Double {
+        if calcMode == .customDates {
+            return Double(calculatedDaysBetweenDates) / 365.0
+        } else if currentRateItem.isDemandDeposit {
+            return Double(demandDays) / 365.0
+        } else {
+            return Double(currentRateItem.termMonths) / 12.0
+        }
+    }
+
     private var activePeriodDescription: String {
         if calcMode == .customDates {
             return "\(calculatedDaysBetweenDates) ngày (\(VNFormat.shortDate(startDate)) → \(VNFormat.shortDate(endDate)))"
@@ -112,13 +141,28 @@ struct InterestCalculatorView: View {
     }
 
     private var interestEarned: Double {
-        if calcMode == .customDates {
-            return principalAmount * (effectiveAnnualRatePercent / 100.0) * (Double(calculatedDaysBetweenDates) / 365.0)
-        } else if currentRateItem.isDemandDeposit {
-            return principalAmount * (effectiveAnnualRatePercent / 100.0) * (Double(demandDays) / 365.0)
-        } else {
-            return principalAmount * (effectiveAnnualRatePercent / 100.0) * (Double(currentRateItem.termMonths) / 12.0)
+        let rateDecimal = effectiveAnnualRatePercent / 100.0
+        let years = effectiveDurationYears
+        guard principalAmount > 0, rateDecimal > 0, years > 0 else { return 0 }
+
+        switch payoutType {
+        case .endOfTerm:
+            return principalAmount * rateDecimal * years
+        case .monthly:
+            // Lãi lĩnh hàng tháng thường thấp hơn nhẹ (~0,15%/năm) hoặc tính theo tỷ lệ tháng
+            let adjustedRate = max(0, rateDecimal - 0.0015)
+            return principalAmount * adjustedRate * years
+        case .compound:
+            // Ghép lãi theo tháng: A = P * (1 + r/12)^(12*t) - P
+            let months = years * 12.0
+            let total = principalAmount * pow(1.0 + (rateDecimal / 12.0), months)
+            return max(0, total - principalAmount)
         }
+    }
+
+    private var monthlyAverageInterest: Double {
+        let totalMonths = max(1.0, effectiveDurationYears * 12.0)
+        return interestEarned / totalMonths
     }
 
     private var totalMaturity: Double {
@@ -240,21 +284,41 @@ struct InterestCalculatorView: View {
                         }
                     }
 
-                    // 3. Cach tinh thoi gian
+                    // 3. Hinh thuc nhan lai (Cuoi ky / Hang thang / Lai kep)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Hình thức tính & nhận lãi")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+
+                        Picker("Hình thức nhận lãi", selection: Binding(
+                            get: { payoutType },
+                            set: { payoutType = $0 }
+                        )) {
+                            ForEach(InterestPayoutType.allCases) { type in
+                                Text(type.rawValue).tag(type)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                    }
+
+                    // 4. Cach tinh thoi gian
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Cách tính thời gian gửi")
                             .font(.caption)
                             .foregroundStyle(.secondary)
 
-                        Picker("Cách tính thời gian gửi", selection: $calcMode) {
+                        Picker("Cách tính thời gian gửi", selection: Binding(
+                            get: { calcMode },
+                            set: { newVal in
+                                calcMode = newVal
+                                syncRateWithDefaultIfNeeded()
+                            }
+                        )) {
                             ForEach(InterestCalculationMode.allCases) { mode in
                                 Text(mode.rawValue).tag(mode)
                             }
                         }
                         .pickerStyle(.segmented)
-                        .onChange(of: calcMode) { _, _ in
-                            syncRateWithDefaultIfNeeded()
-                        }
                     }
 
                     if calcMode == .customDates {
@@ -364,7 +428,7 @@ struct InterestCalculatorView: View {
                         }
                     }
 
-                    // 4. Tuy chinh lai suat linh hoat (nhap tay + thanh truot + chon nhanh + dat lai)
+                    // 5. Tuy chinh lai suat linh hoat (nhap tay + thanh truot + chon nhanh + dat lai)
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -475,7 +539,7 @@ struct InterestCalculatorView: View {
                     .background(Color(.tertiarySystemGroupedBackground).opacity(0.45))
                     .clipShape(RoundedRectangle(cornerRadius: 14))
 
-                    // 5. Ket qua tinh lai
+                    // 6. Ket qua tinh lai
                     VStack(spacing: 10) {
                         HStack {
                             Text("Thời gian tính lãi")
@@ -488,17 +552,28 @@ struct InterestCalculatorView: View {
                                 .multilineTextAlignment(.trailing)
                         }
                         HStack {
-                            Text("Lãi suất áp dụng")
+                            Text("Phương thức & Lãi suất")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                             Spacer()
-                            Text(VNFormat.percent(effectiveAnnualRatePercent))
-                                .font(.subheadline.bold())
+                            Text("\(payoutType.rawValue) • \(VNFormat.percent(effectiveAnnualRatePercent))")
+                                .font(.caption.bold())
                                 .foregroundStyle(isCustomRateActive ? .orange : .indigo)
+                        }
+                        if payoutType == .monthly {
+                            HStack {
+                                Text("Lãi nhận mỗi tháng (ước tính)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Text("+\(VNFormat.vnd(monthlyAverageInterest))/tháng")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(.teal)
+                            }
                         }
                         Divider()
                         HStack {
-                            Text("Tiền lãi nhận được")
+                            Text("Tổng tiền lãi nhận được")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                             Spacer()
@@ -586,6 +661,9 @@ struct InterestCalculatorView: View {
                 let def = defaultAnnualRatePercent
                 customRateText = VNFormat.decimal(def, fractionDigits: 2)
                 rateSliderValue = min(15.0, max(0.0, def))
+            } else {
+                let parsed = max(0, min(15.0, VNFormat.parse(customRateText)))
+                rateSliderValue = parsed
             }
         }
     }

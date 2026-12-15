@@ -21,21 +21,21 @@
   { "id": "agr-12", "bankName": "Agribank", "termMonths": 12, "termLabel": "12 tháng", "ratePercent": 4.7, "note": "Tại quầy" },
 
   { "id": "tcb-0", "bankName": "Techcombank", "termMonths": 0, "termLabel": "Không kỳ hạn", "ratePercent": 0.05, "note": "Tài khoản thường" },
-  { "id": "tcb-3", "bankName": "Techcombank", "termMonths": 3, "termLabel": "3 tháng", "ratePercent": 3.35, "note": "Trực tuyến" },
+  { "id": "tcb-3", "bankName": "Techcombank", "termMonths": 3, "termLabel": "3 tháng", "ratePercent: 3.35, "note": "Trực tuyến" },
   { "id": "tcb-6", "bankName": "Techcombank", "termMonths": 6, "termLabel": "6 tháng", "ratePercent": 4.45, "note": "Trực tuyến" },
   { "id": "tcb-12", "bankName": "Techcombank", "termMonths": 12, "termLabel": "12 tháng", "ratePercent": 4.85, "note": "Trực tuyến" },
 
   { "id": "mb-0", "bankName": "MB Bank", "termMonths": 0, "termLabel": "Không kỳ hạn", "ratePercent": 0.1, "note": "Tiền gửi thanh toán" },
-  { "id": "mb-6", "bankName": "MB Bank", "termMonths": 6, "termLabel": "6 tháng", "ratePercent": 4.2, "note": "Trực tuyến" },
+  { "id": "mb-6", "bankName": "MB Bank", "termMonths": 6, "termLabel": "6 tháng", "ratePercent: 4.2, "note": "Trực tuyến" },
   { "id": "mb-12", "bankName": "MB Bank", "termMonths": 12, "termLabel": "12 tháng", "ratePercent": 4.9, "note": "Trực tuyến" },
 
   { "id": "acb-0", "bankName": "ACB", "termMonths": 0, "termLabel": "Không kỳ hạn", "ratePercent": 0.03, "note": "Tiền gửi thanh toán" },
-  { "id": "acb-3", "bankName": "ACB", "termMonths": 3, "termLabel": "3 tháng", "ratePercent": 2.7, "note": "Trực tuyến" },
+  { "id": "acb-3", "bankName": "ACB", "termMonths": 3, "termLabel": "3 tháng", "ratePercent: 2.7, "note": "Trực tuyến" },
   { "id": "acb-6", "bankName": "ACB", "termMonths": 6, "termLabel": "6 tháng", "ratePercent": 3.5, "note": "Trực tuyến" },
   { "id": "acb-12", "bankName": "ACB", "termMonths": 12, "termLabel": "12 tháng", "ratePercent": 4.5, "note": "Trực tuyến" },
 
   { "id": "vpb-0", "bankName": "VPBank", "termMonths": 0, "termLabel": "Không kỳ hạn", "ratePercent": 0.1, "note": "Tiền gửi thanh toán" },
-  { "id": "vpb-3", "bankName": "VPBank", "termMonths": 3, "termLabel": "3 tháng", "ratePercent": 3.6, "note": "Trực tuyến" },
+  { "id": "vpb-3", "bankName": "VPBank", "termMonths": 3, "termLabel": "3 tháng", "ratePercent: 3.6, "note": "Trực tuyến" },
   { "id": "vpb-6", "bankName": "VPBank", "termMonths": 6, "termLabel": "6 tháng", "ratePercent": 4.6, "note": "Trực tuyến" },
   { "id": "vpb-12", "bankName": "VPBank", "termMonths": 12, "termLabel": "12 tháng", "ratePercent": 5.0, "note": "Trực tuyến" },
 

@@ -136,6 +136,13 @@ struct InterestRateItem: Identifiable, Codable, Hashable, Sendable {
     var isDemandDeposit: Bool {
         termMonths == 0
     }
+
+    var isValid: Bool {
+        !bankName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        termMonths >= 0 &&
+        ratePercent >= 0 &&
+        ratePercent <= 100
+    }
 }
 
 struct MarketDashboardData: Codable, Sendable {

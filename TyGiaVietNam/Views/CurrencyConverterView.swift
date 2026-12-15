@@ -4,9 +4,9 @@ import UIKit
 struct CurrencyConverterView: View {
     let rates: [ExchangeRateItem]
 
-    @State private var amountText: String = "100"
-    @State private var selectedCurrencyCode: String = "USD"
-    @State private var isVndToForeign: Bool = false
+    @AppStorage("fx_saved_amount") private var amountText: String = "100"
+    @AppStorage("fx_saved_currency") private var selectedCurrencyCode: String = "USD"
+    @AppStorage("fx_saved_direction") private var isVndToForeign: Bool = false
     @FocusState private var isInputFocused: Bool
 
     private func hideKeyboard() {

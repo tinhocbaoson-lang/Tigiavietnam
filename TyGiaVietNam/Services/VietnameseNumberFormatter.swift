@@ -55,10 +55,27 @@ enum VNFormat: Sendable {
         return cleanDigits
     }
 
+    /// Hỗ trợ gõ mượt cả dấu phẩy (vi_VN) và dấu chấm (bàn phím số EN/US), giữ nguyên dấu phẩy khi người dùng đang gõ dở phần lẻ
     static func formatLiveDecimalInput(_ raw: String) -> String {
-        let normalized = raw.replacingOccurrences(of: ".", with: "")
+        if raw.isEmpty { return "" }
+
+        // Nếu chuỗi không chứa dấu phẩy nhưng có đúng 1 dấu chấm ở cuối hoặc sau 1-4 chữ số lẻ (người dùng bấm dấu . làm dấu thập phân)
+        var working = raw
+        if !working.contains(",") && working.contains(".") {
+            let dotParts = working.split(separator: ".", omittingEmptySubsequences: false)
+            if dotParts.count == 2 {
+                let suffix = dotParts[1]
+                // Nếu vừa bấm dấu "." ở cuối hoặc gõ 1-2 số thập phân (không phải nhóm 3 số hàng nghìn)
+                if suffix.isEmpty || suffix.count != 3 {
+                    working = "\(dotParts[0]),\(suffix)"
+                }
+            }
+        }
+
+        let normalized = working.replacingOccurrences(of: ".", with: "")
         let parts = normalized.split(separator: ",", maxSplits: 1, omittingEmptySubsequences: false)
         let intDigits = String(parts.first ?? "").filter { $0.isNumber }
+
         let formattedInt: String
         if intDigits.isEmpty {
             formattedInt = parts.count > 1 ? "0" : ""
@@ -76,10 +93,24 @@ enum VNFormat: Sendable {
     }
 
     static func parse(_ formatted: String) -> Double {
-        let cleaned = formatted
-            .replacingOccurrences(of: ".", with: "")
-            .replacingOccurrences(of: ",", with: ".")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = formatted.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return 0 }
+
+        // Trường hợp có cả dấu chấm và dấu phẩy -> chuẩn VN (chấm phân nghìn, phẩy thập phân)
+        if trimmed.contains(",") {
+            let cleaned = trimmed
+                .replacingOccurrences(of: ".", with: "")
+                .replacingOccurrences(of: ",", with: ".")
+            return Double(cleaned) ?? 0
+        }
+
+        // Trường hợp chỉ có dấu chấm: kiểm tra xem là dấu phân cách hàng nghìn hay dấu thập phân
+        let dotParts = trimmed.split(separator: ".", omittingEmptySubsequences: false)
+        if dotParts.count == 2, dotParts[1].count != 3 {
+            return Double(trimmed) ?? 0
+        }
+
+        let cleaned = trimmed.replacingOccurrences(of: ".", with: "")
         return Double(cleaned) ?? 0
     }
 }

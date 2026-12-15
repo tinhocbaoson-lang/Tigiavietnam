@@ -14,13 +14,23 @@ struct SelectedChartContext: Identifiable, Sendable {
 struct ContentView: View {
     @State private var dashboard: MarketDashboardData = SampleMarketData.placeholder
     @State private var isLoading = false
-    @State private var selectedTab = 0
+    @AppStorage("app_selected_tab") private var selectedTab = 0
     @State private var chartContext: SelectedChartContext?
-    @State private var selectedSource: MarketSourceOption = .all
-    @State private var selectedBank: VNBankCode = .all
+    @AppStorage("app_selected_source") private var savedSourceRaw: String = MarketSourceOption.all.rawValue
+    @AppStorage("app_selected_bank") private var savedBankRaw: String = VNBankCode.all.rawValue
 
     private let service = MarketDataService()
     private let cache = CacheManager.shared
+
+    private var selectedSource: MarketSourceOption {
+        get { MarketSourceOption(rawValue: savedSourceRaw) ?? .all }
+        nonmutating set { savedSourceRaw = newValue.rawValue }
+    }
+
+    private var selectedBank: VNBankCode {
+        get { VNBankCode(rawValue: savedBankRaw) ?? .all }
+        nonmutating set { savedBankRaw = newValue.rawValue }
+    }
 
     private var filteredGoldPrices: [GoldPriceItem] {
         dashboard.goldPrices.filter { gold in
