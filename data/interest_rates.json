@@ -20,7 +20,7 @@
   { "id": "agr-6", "bankName": "Agribank", "termMonths": 6, "termLabel": "6 tháng", "ratePercent": 3.1, "note": "Tại quầy" },
   { "id": "agr-12", "bankName": "Agribank", "termMonths": 12, "termLabel": "12 tháng", "ratePercent": 4.7, "note": "Tại quầy" },
 
-  { "id": "tcb-0", "bankName": "Techcombank", "termMonths": 0, "termLabel": "Không kỳ hạn", "ratePercent: 0.05, "note": "Tài khoản thường" },
+  { "id": "tcb-0", "bankName": "Techcombank", "termMonths": 0, "termLabel": "Không kỳ hạn", "ratePercent": 0.05, "note": "Tài khoản thường" },
   { "id": "tcb-3", "bankName": "Techcombank", "termMonths": 3, "termLabel": "3 tháng", "ratePercent": 3.35, "note": "Trực tuyến" },
   { "id": "tcb-6", "bankName": "Techcombank", "termMonths": 6, "termLabel": "6 tháng", "ratePercent": 4.45, "note": "Trực tuyến" },
   { "id": "tcb-12", "bankName": "Techcombank", "termMonths": 12, "termLabel": "12 tháng", "ratePercent": 4.85, "note": "Trực tuyến" },

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum InterestCalculationMode: String, CaseIterable, Identifiable {
     case termPreset = "Theo kỳ hạn"
@@ -17,9 +18,25 @@ struct InterestCalculatorView: View {
     @State private var calcMode: InterestCalculationMode = .customDates
     @State private var startDate: Date = .now
     @State private var endDate: Date = Calendar.current.date(byAdding: .year, value: 1, to: .now) ?? .now
-    @FocusState private var isFocused: Bool
+
+    @State private var customRateText: String = "4,60"
+    @State private var isCustomRateActive: Bool = false
+    @State private var rateSliderValue: Double = 4.6
+
+    @FocusState private var isDepositFocused: Bool
+    @FocusState private var isRateFocused: Bool
 
     private let calendar = Calendar.current
+
+    private var isAnyFieldFocused: Bool {
+        isDepositFocused || isRateFocused
+    }
+
+    private func hideKeyboard() {
+        isDepositFocused = false
+        isRateFocused = false
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
 
     private var availableItems: [InterestRateItem] {
         items.isEmpty ? SampleMarketData.defaultVietnamInterestRates : items
@@ -59,7 +76,7 @@ struct InterestCalculatorView: View {
         return max(1, diff)
     }
 
-    private var effectiveAnnualRatePercent: Double {
+    private var defaultAnnualRatePercent: Double {
         if calcMode == .customDates {
             if calculatedDaysBetweenDates < 30 {
                 return termsForSelectedBank.first(where: { $0.isDemandDeposit })?.ratePercent ?? currentRateItem.ratePercent
@@ -76,6 +93,14 @@ struct InterestCalculatorView: View {
         return currentRateItem.ratePercent
     }
 
+    private var effectiveAnnualRatePercent: Double {
+        if isCustomRateActive {
+            let parsed = VNFormat.parse(customRateText)
+            return max(0, min(50, parsed))
+        }
+        return defaultAnnualRatePercent
+    }
+
     private var activePeriodDescription: String {
         if calcMode == .customDates {
             return "\(calculatedDaysBetweenDates) ngày (\(VNFormat.shortDate(startDate)) → \(VNFormat.shortDate(endDate)))"
@@ -90,9 +115,9 @@ struct InterestCalculatorView: View {
         if calcMode == .customDates {
             return principalAmount * (effectiveAnnualRatePercent / 100.0) * (Double(calculatedDaysBetweenDates) / 365.0)
         } else if currentRateItem.isDemandDeposit {
-            return principalAmount * (currentRateItem.ratePercent / 100.0) * (Double(demandDays) / 365.0)
+            return principalAmount * (effectiveAnnualRatePercent / 100.0) * (Double(demandDays) / 365.0)
         } else {
-            return principalAmount * (currentRateItem.ratePercent / 100.0) * (Double(currentRateItem.termMonths) / 12.0)
+            return principalAmount * (effectiveAnnualRatePercent / 100.0) * (Double(currentRateItem.termMonths) / 12.0)
         }
     }
 
@@ -104,17 +129,34 @@ struct InterestCalculatorView: View {
         ScrollView {
             VStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 16) {
-                    Label("Tính tiền lãi ngân hàng Việt Nam", systemImage: "percent.ar")
-                        .font(.headline)
+                    HStack {
+                        Label("Tính tiền lãi ngân hàng Việt Nam", systemImage: "percent.ar")
+                            .font(.headline)
+                        Spacer()
+                        if isAnyFieldFocused {
+                            Button {
+                                hideKeyboard()
+                            } label: {
+                                Label("Ẩn bàn phím", systemImage: "keyboard.chevron.compact.down")
+                                    .font(.caption.weight(.bold))
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Color.indigo)
+                                    .foregroundStyle(.white)
+                                    .clipShape(Capsule())
+                            }
+                        }
+                    }
 
+                    // 1. So tien gui
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Số tiền gửi (VNĐ)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        HStack {
+                        HStack(spacing: 8) {
                             TextField("Ví dụ: 100.000.000", text: $depositText)
                                 .keyboardType(.numberPad)
-                                .focused($isFocused)
+                                .focused($isDepositFocused)
                                 .font(.system(size: 22, weight: .bold, design: .rounded))
                                 .onChange(of: depositText) { _, newValue in
                                     let formatted = VNFormat.formatLiveIntegerInput(newValue)
@@ -132,6 +174,18 @@ struct InterestCalculatorView: View {
                                 }
                             }
 
+                            if isDepositFocused {
+                                Button("Xong") {
+                                    hideKeyboard()
+                                }
+                                .font(.caption.bold())
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(Color.indigo)
+                                .foregroundStyle(.white)
+                                .clipShape(Capsule())
+                            }
+
                             Text("VNĐ")
                                 .font(.subheadline.bold())
                                 .foregroundStyle(.secondary)
@@ -144,6 +198,7 @@ struct InterestCalculatorView: View {
                             ForEach([50_000_000, 100_000_000, 500_000_000], id: \.self) { preset in
                                 Button {
                                     depositText = VNFormat.integer(Double(preset))
+                                    hideKeyboard()
                                 } label: {
                                     Text("\(VNFormat.integer(Double(preset))) đ")
                                         .font(.caption.weight(.medium))
@@ -156,6 +211,7 @@ struct InterestCalculatorView: View {
                         }
                     }
 
+                    // 2. Ngan hang
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Chọn ngân hàng tại Việt Nam (\(banks.count) ngân hàng)")
                             .font(.caption)
@@ -169,6 +225,7 @@ struct InterestCalculatorView: View {
                                            let firstTerm = termsForSelectedBank.first?.termMonths {
                                             selectedTermMonths = firstTerm
                                         }
+                                        syncRateWithDefaultIfNeeded()
                                     } label: {
                                         Text(bank)
                                             .font(.subheadline.weight(.semibold))
@@ -183,6 +240,7 @@ struct InterestCalculatorView: View {
                         }
                     }
 
+                    // 3. Cach tinh thoi gian
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Cách tính thời gian gửi")
                             .font(.caption)
@@ -194,6 +252,9 @@ struct InterestCalculatorView: View {
                             }
                         }
                         .pickerStyle(.segmented)
+                        .onChange(of: calcMode) { _, _ in
+                            syncRateWithDefaultIfNeeded()
+                        }
                     }
 
                     if calcMode == .customDates {
@@ -209,6 +270,7 @@ struct InterestCalculatorView: View {
                                 if endDate <= newStart {
                                     endDate = calendar.date(byAdding: .day, value: 30, to: newStart) ?? newStart
                                 }
+                                syncRateWithDefaultIfNeeded()
                             }
 
                             Divider()
@@ -221,6 +283,9 @@ struct InterestCalculatorView: View {
                             )
                             .environment(\.locale, Locale(identifier: "vi_VN"))
                             .font(.subheadline.weight(.medium))
+                            .onChange(of: endDate) { _, _ in
+                                syncRateWithDefaultIfNeeded()
+                            }
 
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 8) {
@@ -245,6 +310,7 @@ struct InterestCalculatorView: View {
                                     ForEach(termsForSelectedBank) { termItem in
                                         Button {
                                             selectedTermMonths = termItem.termMonths
+                                            syncRateWithDefaultIfNeeded()
                                         } label: {
                                             VStack(spacing: 2) {
                                                 Text(termItem.termLabel)
@@ -298,6 +364,118 @@ struct InterestCalculatorView: View {
                         }
                     }
 
+                    // 4. Tuy chinh lai suat linh hoat (nhap tay + thanh truot + chon nhanh + dat lai)
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Lãi suất áp dụng (%/năm)")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                Text(isCustomRateActive ? "Đang dùng lãi suất tự chỉnh" : "Mặc định theo ngân hàng/kỳ hạn: \(VNFormat.decimal(defaultAnnualRatePercent, fractionDigits: 2))%")
+                                    .font(.caption2)
+                                    .foregroundStyle(isCustomRateActive ? .orange : .secondary)
+                            }
+                            Spacer()
+                            if isCustomRateActive {
+                                Button {
+                                    resetToDefaultRate()
+                                    hideKeyboard()
+                                } label: {
+                                    Label("Mặc định", systemImage: "arrow.counterclockwise")
+                                        .font(.caption.bold())
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                        .background(Color.orange.opacity(0.16))
+                                        .foregroundStyle(.orange)
+                                        .clipShape(Capsule())
+                                }
+                            }
+                        }
+
+                        HStack(spacing: 8) {
+                            TextField("Ví dụ: 5,50", text: $customRateText)
+                                .keyboardType(.decimalPad)
+                                .focused($isRateFocused)
+                                .font(.system(size: 20, weight: .bold, design: .rounded))
+                                .onChange(of: customRateText) { _, newValue in
+                                    let formatted = VNFormat.formatLiveDecimalInput(newValue)
+                                    if formatted != newValue {
+                                        customRateText = formatted
+                                    }
+                                    isCustomRateActive = true
+                                    let parsed = max(0, min(20, VNFormat.parse(formatted)))
+                                    rateSliderValue = parsed
+                                }
+
+                            if isRateFocused {
+                                Button("Xong") {
+                                    hideKeyboard()
+                                }
+                                .font(.caption.bold())
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(Color.indigo)
+                                .foregroundStyle(.white)
+                                .clipShape(Capsule())
+                            }
+
+                            Text("% / năm")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(.indigo)
+                        }
+                        .padding(12)
+                        .background(Color(.tertiarySystemGroupedBackground))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+
+                        VStack(spacing: 4) {
+                            Slider(value: $rateSliderValue, in: 0.0...15.0, step: 0.05) { editing in
+                                if editing {
+                                    isCustomRateActive = true
+                                    hideKeyboard()
+                                }
+                            }
+                            .tint(.indigo)
+                            .onChange(of: rateSliderValue) { _, newVal in
+                                if isCustomRateActive {
+                                    customRateText = VNFormat.decimal(newVal, fractionDigits: 2)
+                                }
+                            }
+
+                            HStack {
+                                Text("0,00%")
+                                Spacer()
+                                Text("Kéo thanh trượt để chỉnh nhanh")
+                                Spacer()
+                                Text("15,00%")
+                            }
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        }
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach([0.5, 3.0, 4.5, 5.0, 5.5, 6.0, 7.0], id: \.self) { presetRate in
+                                    Button {
+                                        setCustomRate(presetRate)
+                                        hideKeyboard()
+                                    } label: {
+                                        Text("\(VNFormat.decimal(presetRate, fractionDigits: 1))%")
+                                            .font(.caption.weight(.semibold))
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 6)
+                                            .background(abs(effectiveAnnualRatePercent - presetRate) < 0.01 ? Color.indigo : Color(.tertiarySystemGroupedBackground))
+                                            .foregroundStyle(abs(effectiveAnnualRatePercent - presetRate) < 0.01 ? .white : .primary)
+                                            .clipShape(Capsule())
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .padding(12)
+                    .background(Color(.tertiarySystemGroupedBackground).opacity(0.45))
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+
+                    // 5. Ket qua tinh lai
                     VStack(spacing: 10) {
                         HStack {
                             Text("Thời gian tính lãi")
@@ -316,7 +494,7 @@ struct InterestCalculatorView: View {
                             Spacer()
                             Text(VNFormat.percent(effectiveAnnualRatePercent))
                                 .font(.subheadline.bold())
-                                .foregroundStyle(.indigo)
+                                .foregroundStyle(isCustomRateActive ? .orange : .indigo)
                         }
                         Divider()
                         HStack {
@@ -346,27 +524,35 @@ struct InterestCalculatorView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 20))
 
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Bảng lãi suất \(selectedBank)")
+                    Text("Bảng lãi suất tham khảo \(selectedBank)")
                         .font(.headline)
 
                     ForEach(termsForSelectedBank) { item in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.termLabel)
+                        Button {
+                            setCustomRate(item.ratePercent)
+                            hideKeyboard()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.termLabel)
+                                        .font(.subheadline.bold())
+                                        .foregroundStyle(.primary)
+                                    Text("\(item.note ?? "Tham khảo") • Chạm để áp dụng lãi này")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(VNFormat.percent(item.ratePercent))
                                     .font(.subheadline.bold())
-                                Text(item.note ?? "Tham khảo")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Color.indigo.opacity(0.12))
+                                    .foregroundStyle(.indigo)
+                                    .clipShape(Capsule())
                             }
-                            Spacer()
-                            Text(VNFormat.percent(item.ratePercent))
-                                .font(.subheadline.bold())
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Color.indigo.opacity(0.12))
-                                .foregroundStyle(.indigo)
-                                .clipShape(Capsule())
                         }
+                        .buttonStyle(.plain)
+
                         if item.id != termsForSelectedBank.last?.id {
                             Divider()
                         }
@@ -379,16 +565,50 @@ struct InterestCalculatorView: View {
             .padding()
         }
         .background(Color(.systemGroupedBackground))
+        .scrollDismissesKeyboard(.interactively)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if isAnyFieldFocused {
+                hideKeyboard()
+            }
+        }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Xong") { isFocused = false }
+                Button("Xong") { hideKeyboard() }
             }
         }
         .onAppear {
             if let firstBank = banks.first, !banks.contains(selectedBank) {
                 selectedBank = firstBank
             }
+            if !isCustomRateActive {
+                let def = defaultAnnualRatePercent
+                customRateText = VNFormat.decimal(def, fractionDigits: 2)
+                rateSliderValue = min(15.0, max(0.0, def))
+            }
+        }
+    }
+
+    private func setCustomRate(_ rate: Double) {
+        let clamped = max(0, min(50, rate))
+        isCustomRateActive = true
+        customRateText = VNFormat.decimal(clamped, fractionDigits: 2)
+        rateSliderValue = min(15.0, max(0.0, clamped))
+    }
+
+    private func resetToDefaultRate() {
+        isCustomRateActive = false
+        let def = defaultAnnualRatePercent
+        customRateText = VNFormat.decimal(def, fractionDigits: 2)
+        rateSliderValue = min(15.0, max(0.0, def))
+    }
+
+    private func syncRateWithDefaultIfNeeded() {
+        if !isCustomRateActive {
+            let def = defaultAnnualRatePercent
+            customRateText = VNFormat.decimal(def, fractionDigits: 2)
+            rateSliderValue = min(15.0, max(0.0, def))
         }
     }
 

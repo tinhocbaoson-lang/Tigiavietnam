@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct SelectedChartContext: Identifiable, Sendable {
     let id = UUID()
@@ -83,6 +84,9 @@ struct ContentView: View {
                 .tag(2)
         }
         .tint(Color(red: 0.06, green: 0.46, blue: 0.43))
+        .onChange(of: selectedTab) { _, _ in
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
         .sheet(item: $chartContext) { ctx in
             PriceHistoryChartSheet(
                 title: ctx.title,
@@ -248,6 +252,7 @@ struct ContentView: View {
                 }
                 .padding()
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Đổi Tiền Hai Chiều")
         }

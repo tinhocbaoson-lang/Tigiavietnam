@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct CurrencyConverterView: View {
     let rates: [ExchangeRateItem]
@@ -7,6 +8,11 @@ struct CurrencyConverterView: View {
     @State private var selectedCurrencyCode: String = "USD"
     @State private var isVndToForeign: Bool = false
     @FocusState private var isInputFocused: Bool
+
+    private func hideKeyboard() {
+        isInputFocused = false
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
 
     private var supportedRates: [ExchangeRateItem] {
         let preferred = ["USD", "GBP", "EUR", "JPY", "AUD", "SGD"]
@@ -59,13 +65,27 @@ struct CurrencyConverterView: View {
                     .font(.headline)
                     .foregroundStyle(.primary)
                 Spacer()
-                Text(isVndToForeign ? "VNĐ → \(selectedRate.currencyCode)" : "\(selectedRate.currencyCode) → VNĐ")
-                    .font(.caption.weight(.bold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Color.blue.opacity(0.12))
-                    .foregroundStyle(.blue)
-                    .clipShape(Capsule())
+                if isInputFocused {
+                    Button {
+                        hideKeyboard()
+                    } label: {
+                        Label("Ẩn bàn phím", systemImage: "keyboard.chevron.compact.down")
+                            .font(.caption.weight(.bold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Color.blue)
+                            .foregroundStyle(.white)
+                            .clipShape(Capsule())
+                    }
+                } else {
+                    Text(isVndToForeign ? "VNĐ → \(selectedRate.currencyCode)" : "\(selectedRate.currencyCode) → VNĐ")
+                        .font(.caption.weight(.bold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Color.blue.opacity(0.12))
+                        .foregroundStyle(.blue)
+                        .clipShape(Capsule())
+                }
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -99,7 +119,7 @@ struct CurrencyConverterView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                HStack {
+                HStack(spacing: 8) {
                     TextField("Nhập số tiền", text: $amountText)
                         .keyboardType(isVndToForeign ? .numberPad : .decimalPad)
                         .focused($isInputFocused)
@@ -122,6 +142,18 @@ struct CurrencyConverterView: View {
                         }
                     }
 
+                    if isInputFocused {
+                        Button("Xong") {
+                            hideKeyboard()
+                        }
+                        .font(.caption.bold())
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color.blue)
+                        .foregroundStyle(.white)
+                        .clipShape(Capsule())
+                    }
+
                     Text(isVndToForeign ? "VNĐ" : selectedRate.currencyCode)
                         .font(.headline)
                         .foregroundStyle(.secondary)
@@ -135,6 +167,7 @@ struct CurrencyConverterView: View {
                         ForEach([1_000_000, 10_000_000, 50_000_000], id: \.self) { preset in
                             Button {
                                 amountText = VNFormat.integer(Double(preset))
+                                hideKeyboard()
                             } label: {
                                 Text("\(VNFormat.integer(Double(preset))) đ")
                                     .font(.caption.weight(.medium))
@@ -150,6 +183,7 @@ struct CurrencyConverterView: View {
                         ForEach([100, 500, 1_000], id: \.self) { preset in
                             Button {
                                 amountText = VNFormat.integer(Double(preset))
+                                hideKeyboard()
                             } label: {
                                 Text("\(VNFormat.integer(Double(preset))) \(selectedRate.currencyCode)")
                                     .font(.caption.weight(.medium))
@@ -247,10 +281,16 @@ struct CurrencyConverterView: View {
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .shadow(color: .black.opacity(0.05), radius: 8, y: 4)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if isInputFocused {
+                hideKeyboard()
+            }
+        }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Xong") { isInputFocused = false }
+                Button("Xong") { hideKeyboard() }
             }
         }
     }
