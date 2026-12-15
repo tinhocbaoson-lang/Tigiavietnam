@@ -5,7 +5,6 @@ struct CurrencyConverterView: View {
 
     @State private var amountText: String = "100"
     @State private var selectedCurrencyCode: String = "USD"
-    // Mặc định isVndToForeign = false -> Chuyển từ ngoại tệ (mặc định USD) sang Tiền Việt Nam (VNĐ)
     @State private var isVndToForeign: Bool = false
     @FocusState private var isInputFocused: Bool
 
@@ -23,12 +22,10 @@ struct CurrencyConverterView: View {
         supportedRates.first(where: { $0.currencyCode == selectedCurrencyCode }) ?? supportedRates[0]
     }
 
-    /// Giá ngân hàng thu vào (mua vào chuyển khoản / tiền mặt)
     private var bankBuyRate: Double {
         selectedRate.buyTransfer > 0 ? selectedRate.buyTransfer : selectedRate.buyCash
     }
 
-    /// Giá ngân hàng bán ra
     private var bankSellRate: Double {
         selectedRate.sell
     }
@@ -37,7 +34,6 @@ struct CurrencyConverterView: View {
         return VNFormat.parse(amountText)
     }
 
-    /// Quy đổi theo giá ngân hàng thu vào (khi khách bán ngoại tệ lấy VNĐ)
     private var convertedByBankBuy: Double {
         guard bankBuyRate > 0 else { return 0 }
         if isVndToForeign {
@@ -47,7 +43,6 @@ struct CurrencyConverterView: View {
         }
     }
 
-    /// Quy đổi theo giá ngân hàng bán ra (khi khách mua ngoại tệ bằng VNĐ)
     private var convertedByBankSell: Double {
         guard bankSellRate > 0 else { return 0 }
         if isVndToForeign {
@@ -73,7 +68,6 @@ struct CurrencyConverterView: View {
                     .clipShape(Capsule())
             }
 
-            // Chọn ngoại tệ (Mặc định USD, có GBP, EUR...)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(supportedRates) { item in
@@ -100,7 +94,6 @@ struct CurrencyConverterView: View {
                 }
             }
 
-            // Khung nhập số tiền nguồn có tự động chèn dấu chấm
             VStack(alignment: .leading, spacing: 6) {
                 Text(isVndToForeign ? "Số tiền Việt Nam cần đổi (VNĐ)" : "Số tiền \(selectedRate.currencyName) cần đổi sang Tiền Việt")
                     .font(.caption)
@@ -137,7 +130,6 @@ struct CurrencyConverterView: View {
                 .background(Color(.tertiarySystemGroupedBackground))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
-                // Mức nhập nhanh
                 if isVndToForeign {
                     HStack(spacing: 8) {
                         ForEach([1_000_000, 10_000_000, 50_000_000], id: \.self) { preset in
@@ -171,7 +163,6 @@ struct CurrencyConverterView: View {
                 }
             }
 
-            // Thông tin tỷ giá ngân hàng thu vào & bán ra + Nút đảo chiều
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("NH thu vào: \(VNFormat.vnd(bankBuyRate))")
@@ -198,9 +189,7 @@ struct CurrencyConverterView: View {
                 }
             }
 
-            // Hiển thị đồng thời kết quả theo Giá ngân hàng thu vào và Giá ngân hàng bán ra
             VStack(spacing: 10) {
-                // Theo giá ngân hàng thu vào
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("Theo giá ngân hàng thu vào")
@@ -227,7 +216,6 @@ struct CurrencyConverterView: View {
                 .background(Color.green.opacity(0.1))
                 .clipShape(RoundedRectangle(cornerRadius: 14))
 
-                // Theo giá ngân hàng bán ra
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("Theo giá ngân hàng bán ra")

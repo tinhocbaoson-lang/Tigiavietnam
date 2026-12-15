@@ -34,13 +34,8 @@ struct ContentView: View {
 
     private var filteredExchangeRates: [ExchangeRateItem] {
         dashboard.exchangeRates.compactMap { baseRate in
-            // Lọc theo nguồn dữ liệu
             switch selectedSource {
-            case .all:
-                break
-            case .openExchange:
-                break
-            case .vietnamBanks:
+            case .all, .openExchange, .vietnamBanks:
                 break
             case .vangToday:
                 return nil
@@ -103,18 +98,13 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Tab 1: Thị trường (Chọn nhiều nguồn & ngân hàng + Vàng miếng/nhẫn + Biểu đồ)
-
     private var overviewTab: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
                     heroHeaderCard
-
-                    // Bộ chọn nguồn dữ liệu & ngân hàng
                     filterSelectorsCard
 
-                    // Giá vàng miếng & vàng nhẫn
                     if !filteredGoldPrices.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
@@ -137,7 +127,6 @@ struct ContentView: View {
                         }
                     }
 
-                    // Tỷ giá ngoại tệ
                     if !filteredExchangeRates.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
@@ -198,7 +187,6 @@ struct ContentView: View {
 
     private var filterSelectorsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Chọn nguồn dữ liệu
             VStack(alignment: .leading, spacing: 6) {
                 Text("Chọn nguồn dữ liệu")
                     .font(.caption.weight(.semibold))
@@ -223,7 +211,6 @@ struct ContentView: View {
                 }
             }
 
-            // Chọn ngân hàng
             VStack(alignment: .leading, spacing: 6) {
                 Text("Chọn ngân hàng")
                     .font(.caption.weight(.semibold))
@@ -253,8 +240,6 @@ struct ContentView: View {
         .clipShape(RoundedRectangle(cornerRadius: 18))
     }
 
-    // MARK: - Tab 2: Đổi tiền hai chiều
-
     private var converterTab: some View {
         NavigationStack {
             ScrollView {
@@ -268,16 +253,12 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Tab 3: Tính tiền lãi tiết kiệm
-
     private var interestTab: some View {
         NavigationStack {
             InterestCalculatorView(items: dashboard.interestRates)
                 .navigationTitle("Tính Tiền Lãi")
         }
     }
-
-    // MARK: - Subviews
 
     private var heroHeaderCard: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -437,8 +418,6 @@ struct ContentView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
     }
-
-    // MARK: - Actions & Helpers
 
     private func loadData(forceRefresh: Bool) async {
         isLoading = true

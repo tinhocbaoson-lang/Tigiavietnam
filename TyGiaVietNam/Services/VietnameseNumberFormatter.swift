@@ -39,6 +39,13 @@ enum VNFormat {
         return "\(sign)\(integer(abs(delta))) đ"
     }
 
+    static func shortDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = viLocale
+        formatter.dateFormat = "dd/MM/yyyy"
+        return formatter.string(from: date)
+    }
+
     static func formatLiveIntegerInput(_ raw: String) -> String {
         let digitsOnly = raw.filter { $0.isNumber }
         guard !digitsOnly.isEmpty else { return "" }
