@@ -11,8 +11,7 @@ final class MarketDataService {
 
     /// Thay bằng URL raw JSON lãi suất trên repo GitHub của bạn:
     /// https://raw.githubusercontent.com/<USER>/<REPO>/main/data/interest_rates.json
-    var interestRatesURL: URL? = URL(string: "https://raw.githubusercontent.com/tinhocbaoson-lang/Tigiavietnam
-/main/data/interest_rates.json")
+    var interestRatesURL: URL? = URL(string: "https://raw.githubusercontent.com/tinhocbaoson-lang/Tigiavietnam/main/data/interest_rates.json")
 
     /// Nguồn giá vàng miễn phí không cần API key
     private let vangTodayURL = URL(string: "https://www.vang.today/api/prices")!
