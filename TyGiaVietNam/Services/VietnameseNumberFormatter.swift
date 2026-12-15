@@ -1,11 +1,9 @@
 import Foundation
 
-enum VNFormat {
-    private static let viLocale = Locale(identifier: "vi_VN")
-
+enum VNFormat: Sendable {
     static func integer(_ value: Double) -> String {
         let formatter = NumberFormatter()
-        formatter.locale = viLocale
+        formatter.locale = Locale(identifier: "vi_VN")
         formatter.numberStyle = .decimal
         formatter.groupingSeparator = "."
         formatter.decimalSeparator = ","
@@ -19,7 +17,7 @@ enum VNFormat {
 
     static func decimal(_ value: Double, fractionDigits: Int = 2) -> String {
         let formatter = NumberFormatter()
-        formatter.locale = viLocale
+        formatter.locale = Locale(identifier: "vi_VN")
         formatter.numberStyle = .decimal
         formatter.groupingSeparator = "."
         formatter.decimalSeparator = ","
@@ -41,7 +39,7 @@ enum VNFormat {
 
     static func shortDate(_ date: Date) -> String {
         let formatter = DateFormatter()
-        formatter.locale = viLocale
+        formatter.locale = Locale(identifier: "vi_VN")
         formatter.dateFormat = "dd/MM/yyyy"
         return formatter.string(from: date)
     }

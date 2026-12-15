@@ -48,7 +48,10 @@ struct InterestCalculatorView: View {
         return VNFormat.parse(depositText)
     }
 
-    /// Số ngày thực tế giữa Ngày gửi và Ngày tính lãi / đáo hạn
+    private var minEndDate: Date {
+        calendar.date(byAdding: .day, value: 1, to: startDate) ?? startDate
+    }
+
     private var calculatedDaysBetweenDates: Int {
         let s = calendar.startOfDay(for: startDate)
         let e = calendar.startOfDay(for: endDate)
@@ -56,11 +59,9 @@ struct InterestCalculatorView: View {
         return max(1, diff)
     }
 
-    /// Lãi suất áp dụng theo khoảng ngày hoặc theo kỳ hạn đã chọn
     private var effectiveAnnualRatePercent: Double {
         if calcMode == .customDates {
             if calculatedDaysBetweenDates < 30 {
-                // Dưới 1 tháng áp dụng lãi suất không kỳ hạn của ngân hàng
                 return termsForSelectedBank.first(where: { $0.isDemandDeposit })?.ratePercent ?? currentRateItem.ratePercent
             } else if calculatedDaysBetweenDates < 90 {
                 return termsForSelectedBank.first(where: { $0.termMonths == 1 })?.ratePercent ?? currentRateItem.ratePercent
@@ -106,7 +107,6 @@ struct InterestCalculatorView: View {
                     Label("Tính tiền lãi ngân hàng Việt Nam", systemImage: "percent.ar")
                         .font(.headline)
 
-                    // Nhập số tiền gửi (tự động chèn dấu chấm phân cách hàng nghìn)
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Số tiền gửi (VNĐ)")
                             .font(.caption)
@@ -156,7 +156,6 @@ struct InterestCalculatorView: View {
                         }
                     }
 
-                    // Chọn ngân hàng Việt Nam
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Chọn ngân hàng tại Việt Nam (\(banks.count) ngân hàng)")
                             .font(.caption)
@@ -184,7 +183,6 @@ struct InterestCalculatorView: View {
                         }
                     }
 
-                    // Chế độ tính lãi: Theo ngày/tháng/năm hoặc Theo kỳ hạn
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Cách tính thời gian gửi")
                             .font(.caption)
@@ -199,7 +197,6 @@ struct InterestCalculatorView: View {
                     }
 
                     if calcMode == .customDates {
-                        // Chọn Ngày / Tháng / Năm gửi và Ngày / Tháng / Năm tính lãi
                         VStack(spacing: 12) {
                             DatePicker(
                                 "Ngày gửi (Ngày/Tháng/Năm)",
@@ -219,13 +216,12 @@ struct InterestCalculatorView: View {
                             DatePicker(
                                 "Ngày đáo hạn / tính lãi",
                                 selection: $endDate,
-                                in: calendar.date(byAdding: .day, value: 1, to: startDate)...Date.distantFuture,
+                                in: minEndDate...Date.distantFuture,
                                 displayedComponents: .date
                             )
                             .environment(\.locale, Locale(identifier: "vi_VN"))
                             .font(.subheadline.weight(.medium))
 
-                            // Phím chọn nhanh mốc thời gian tính từ Ngày gửi
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 8) {
                                     quickDateButton(title: "+30 ngày", days: 30)
@@ -240,7 +236,6 @@ struct InterestCalculatorView: View {
                         .background(Color(.tertiarySystemGroupedBackground).opacity(0.65))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                     } else {
-                        // Chọn kỳ hạn có sẵn hoặc Không kỳ hạn
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Chọn kỳ hạn gửi (bao gồm Không kỳ hạn)")
                                 .font(.caption)
@@ -303,7 +298,6 @@ struct InterestCalculatorView: View {
                         }
                     }
 
-                    // Kết quả tiền lãi
                     VStack(spacing: 10) {
                         HStack {
                             Text("Thời gian tính lãi")
@@ -351,7 +345,6 @@ struct InterestCalculatorView: View {
                 .background(Color(.secondarySystemGroupedBackground))
                 .clipShape(RoundedRectangle(cornerRadius: 20))
 
-                // Bảng lãi suất của ngân hàng đang chọn
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Bảng lãi suất \(selectedBank)")
                         .font(.headline)

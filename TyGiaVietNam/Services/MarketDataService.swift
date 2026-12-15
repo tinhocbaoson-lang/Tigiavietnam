@@ -1,11 +1,11 @@
 import Foundation
 
-enum MarketDataError: Error {
+enum MarketDataError: Error, Sendable {
     case invalidResponse
     case decodingFailed
 }
 
-final class MarketDataService {
+final class MarketDataService: @unchecked Sendable {
     private let session: URLSession
     private let cache: CacheManager
 

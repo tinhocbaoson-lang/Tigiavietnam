@@ -1,6 +1,6 @@
 import Foundation
 
-final class CacheManager {
+final class CacheManager: @unchecked Sendable {
     static let shared = CacheManager()
 
     private let dashboardURL: URL

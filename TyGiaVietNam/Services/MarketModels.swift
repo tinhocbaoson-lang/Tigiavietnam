@@ -1,12 +1,12 @@
 import Foundation
 
-enum TrendDirection: String, Codable {
+enum TrendDirection: String, Codable, Sendable {
     case up
     case down
     case neutral
 }
 
-enum MarketSourceOption: String, CaseIterable, Identifiable, Codable {
+enum MarketSourceOption: String, CaseIterable, Identifiable, Codable, Sendable {
     case all = "Tất cả nguồn"
     case vangToday = "Vang.today"
     case openExchange = "Open Exchange"
@@ -15,7 +15,7 @@ enum MarketSourceOption: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
 }
 
-enum VNBankCode: String, CaseIterable, Identifiable, Codable {
+enum VNBankCode: String, CaseIterable, Identifiable, Codable, Sendable {
     case all = "Tất cả NH"
     case vcb = "Vietcombank"
     case bidv = "BIDV"
@@ -61,7 +61,7 @@ enum VNBankCode: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-struct PriceHistoryPoint: Identifiable, Codable, Hashable {
+struct PriceHistoryPoint: Identifiable, Codable, Hashable, Sendable {
     let id: UUID
     let timestamp: Date
     let value: Double
@@ -73,7 +73,7 @@ struct PriceHistoryPoint: Identifiable, Codable, Hashable {
     }
 }
 
-struct ExchangeRateItem: Identifiable, Codable, Hashable {
+struct ExchangeRateItem: Identifiable, Codable, Hashable, Sendable {
     let id: String
     let currencyCode: String
     let currencyName: String
@@ -97,12 +97,12 @@ struct ExchangeRateItem: Identifiable, Codable, Hashable {
     }
 }
 
-enum GoldCategory: String, Codable {
+enum GoldCategory: String, Codable, Sendable {
     case bar = "Vàng miếng"
     case ring = "Vàng nhẫn"
 }
 
-struct GoldPriceItem: Identifiable, Codable, Hashable {
+struct GoldPriceItem: Identifiable, Codable, Hashable, Sendable {
     let id: String
     let name: String
     let category: GoldCategory
@@ -125,7 +125,7 @@ struct GoldPriceItem: Identifiable, Codable, Hashable {
     }
 }
 
-struct InterestRateItem: Identifiable, Codable, Hashable {
+struct InterestRateItem: Identifiable, Codable, Hashable, Sendable {
     let id: String
     let bankName: String
     let termMonths: Int
@@ -138,14 +138,14 @@ struct InterestRateItem: Identifiable, Codable, Hashable {
     }
 }
 
-struct MarketDashboardData: Codable {
+struct MarketDashboardData: Codable, Sendable {
     let exchangeRates: [ExchangeRateItem]
     let goldPrices: [GoldPriceItem]
     let interestRates: [InterestRateItem]
     let fetchedAt: Date
 }
 
-enum SampleMarketData {
+enum SampleMarketData: Sendable {
     static let placeholder = MarketDashboardData(
         exchangeRates: [
             ExchangeRateItem(id: "usd", currencyCode: "USD", currencyName: "Đô la Mỹ", bankName: "Vietcombank", sourceName: "Open Exchange", buyCash: 25160, buyTransfer: 25190, sell: 25540, previousSell: 25510, updatedAt: "Vừa cập nhật"),

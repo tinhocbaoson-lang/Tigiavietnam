@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct SelectedChartContext: Identifiable {
+struct SelectedChartContext: Identifiable, Sendable {
     let id = UUID()
     let title: String
     let subtitle: String
