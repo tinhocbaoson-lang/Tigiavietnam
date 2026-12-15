@@ -18,6 +18,8 @@ struct ContentView: View {
     @State private var chartContext: SelectedChartContext?
     @AppStorage("app_selected_source") private var savedSourceRaw: String = MarketSourceOption.all.rawValue
     @AppStorage("app_selected_bank") private var savedBankRaw: String = VNBankCode.all.rawValue
+    @State private var converterResetToken = UUID()
+    @State private var interestResetToken = UUID()
 
     private let service = MarketDataService()
     private let cache = CacheManager.shared
@@ -30,6 +32,29 @@ struct ContentView: View {
     private var selectedBank: VNBankCode {
         get { VNBankCode(rawValue: savedBankRaw) ?? .all }
         nonmutating set { savedBankRaw = newValue.rawValue }
+    }
+
+    private func resetMarketFiltersToDefault() {
+        savedSourceRaw = MarketSourceOption.all.rawValue
+        savedBankRaw = VNBankCode.all.rawValue
+    }
+
+    private func resetAllTabsToDefault() {
+        resetMarketFiltersToDefault()
+        UserDefaults.standard.set("100", forKey: "fx_saved_amount")
+        UserDefaults.standard.set("USD", forKey: "fx_saved_currency")
+        UserDefaults.standard.set(false, forKey: "fx_saved_direction")
+        converterResetToken = UUID()
+
+        UserDefaults.standard.set("100.000.000", forKey: "int_saved_deposit")
+        UserDefaults.standard.set("Vietcombank", forKey: "int_saved_bank")
+        UserDefaults.standard.set(12, forKey: "int_saved_term")
+        UserDefaults.standard.set(30, forKey: "int_saved_demand_days")
+        UserDefaults.standard.set(InterestCalculationMode.customDates.rawValue, forKey: "int_saved_mode")
+        UserDefaults.standard.set(InterestPayoutType.endOfTerm.rawValue, forKey: "int_saved_payout")
+        UserDefaults.standard.set("4,60", forKey: "int_saved_custom_rate")
+        UserDefaults.standard.set(false, forKey: "int_saved_custom_active")
+        interestResetToken = UUID()
     }
 
     private var filteredGoldPrices: [GoldPriceItem] {
@@ -178,6 +203,20 @@ struct ContentView: View {
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Tỷ Giá Việt Nam")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        Button("Đặt lại bộ lọc mặc định", systemImage: "arrow.counterclockwise") {
+                            resetMarketFiltersToDefault()
+                        }
+                        Button("Đặt lại toàn bộ tab mặc định", systemImage: "rotate.3d") {
+                            resetAllTabsToDefault()
+                        }
+                    } label: {
+                        Label("Mặc định", systemImage: "arrow.counterclockwise")
+                            .font(.caption.weight(.semibold))
+                    }
+                }
+
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         Task { await loadData(forceRefresh: true) }
@@ -201,6 +240,26 @@ struct ContentView: View {
 
     private var filterSelectorsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Bộ lọc hiển thị")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if selectedSource != .all || selectedBank != .all {
+                    Button {
+                        resetMarketFiltersToDefault()
+                    } label: {
+                        Label("Mặc định", systemImage: "arrow.counterclockwise")
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Color.teal.opacity(0.12))
+                            .foregroundStyle(.teal)
+                            .clipShape(Capsule())
+                    }
+                }
+            }
+
             VStack(alignment: .leading, spacing: 6) {
                 Text("Chọn nguồn dữ liệu")
                     .font(.caption.weight(.semibold))
@@ -259,19 +318,47 @@ struct ContentView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     CurrencyConverterView(rates: filteredExchangeRates.isEmpty ? dashboard.exchangeRates : filteredExchangeRates)
+                        .id(converterResetToken)
                 }
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Đổi Tiền Hai Chiều")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        UserDefaults.standard.set("", forKey: "fx_saved_amount")
+                        converterResetToken = UUID()
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    } label: {
+                        Label("Xóa trắng", systemImage: "eraser")
+                            .font(.caption.weight(.semibold))
+                    }
+                }
+            }
         }
     }
 
     private var interestTab: some View {
         NavigationStack {
             InterestCalculatorView(items: dashboard.interestRates)
+                .id(interestResetToken)
                 .navigationTitle("Tính Tiền Lãi")
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            UserDefaults.standard.set("", forKey: "int_saved_deposit")
+                            UserDefaults.standard.set("0,00", forKey: "int_saved_custom_rate")
+                            UserDefaults.standard.set(true, forKey: "int_saved_custom_active")
+                            interestResetToken = UUID()
+                            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                        } label: {
+                            Label("Xóa trắng", systemImage: "eraser")
+                                .font(.caption.weight(.semibold))
+                        }
+                    }
+                }
         }
     }
 
