@@ -57,6 +57,30 @@ struct InterestCalculatorView: View {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
+    private func clearToBlank() {
+        depositText = ""
+        isCustomRateActive = true
+        customRateText = "0,00"
+        rateSliderValue = 0.0
+        hideKeyboard()
+    }
+
+    private func resetToDefaults() {
+        depositText = "100.000.000"
+        selectedBank = banks.first(where: { $0 == "Vietcombank" }) ?? (banks.first ?? "Vietcombank")
+        selectedTermMonths = 12
+        demandDays = 30
+        calcMode = .customDates
+        payoutType = .endOfTerm
+        startDate = .now
+        endDate = calendar.date(byAdding: .year, value: 1, to: .now) ?? .now
+        isCustomRateActive = false
+        let def = defaultAnnualRatePercent
+        customRateText = VNFormat.decimal(def, fractionDigits: 2)
+        rateSliderValue = min(15.0, max(0.0, def))
+        hideKeyboard()
+    }
+
     private var availableItems: [InterestRateItem] {
         items.isEmpty ? SampleMarketData.defaultVietnamInterestRates : items
     }
@@ -149,11 +173,9 @@ struct InterestCalculatorView: View {
         case .endOfTerm:
             return principalAmount * rateDecimal * years
         case .monthly:
-            // Lãi lĩnh hàng tháng thường thấp hơn nhẹ (~0,15%/năm) hoặc tính theo tỷ lệ tháng
             let adjustedRate = max(0, rateDecimal - 0.0015)
             return principalAmount * adjustedRate * years
         case .compound:
-            // Ghép lãi theo tháng: A = P * (1 + r/12)^(12*t) - P
             let months = years * 12.0
             let total = principalAmount * pow(1.0 + (rateDecimal / 12.0), months)
             return max(0, total - principalAmount)
@@ -192,7 +214,32 @@ struct InterestCalculatorView: View {
                         }
                     }
 
-                    // 1. So tien gui
+                    HStack(spacing: 8) {
+                        Button {
+                            clearToBlank()
+                        } label: {
+                            Label("Xóa trắng", systemImage: "eraser")
+                                .font(.caption.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(Color.red.opacity(0.12))
+                                .foregroundStyle(.red)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+
+                        Button {
+                            resetToDefaults()
+                        } label: {
+                            Label("Mặc định", systemImage: "arrow.counterclockwise")
+                                .font(.caption.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(Color.indigo.opacity(0.12))
+                                .foregroundStyle(.indigo)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                    }
+
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Số tiền gửi (VNĐ)")
                             .font(.caption)
@@ -255,7 +302,6 @@ struct InterestCalculatorView: View {
                         }
                     }
 
-                    // 2. Ngan hang
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Chọn ngân hàng tại Việt Nam (\(banks.count) ngân hàng)")
                             .font(.caption)
@@ -284,7 +330,6 @@ struct InterestCalculatorView: View {
                         }
                     }
 
-                    // 3. Hinh thuc nhan lai (Cuoi ky / Hang thang / Lai kep)
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Hình thức tính & nhận lãi")
                             .font(.caption)
@@ -301,7 +346,6 @@ struct InterestCalculatorView: View {
                         .pickerStyle(.segmented)
                     }
 
-                    // 4. Cach tinh thoi gian
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Cách tính thời gian gửi")
                             .font(.caption)
@@ -428,7 +472,6 @@ struct InterestCalculatorView: View {
                         }
                     }
 
-                    // 5. Tuy chinh lai suat linh hoat (nhap tay + thanh truot + chon nhanh + dat lai)
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -539,7 +582,6 @@ struct InterestCalculatorView: View {
                     .background(Color(.tertiarySystemGroupedBackground).opacity(0.45))
                     .clipShape(RoundedRectangle(cornerRadius: 14))
 
-                    // 6. Ket qua tinh lai
                     VStack(spacing: 10) {
                         HStack {
                             Text("Thời gian tính lãi")

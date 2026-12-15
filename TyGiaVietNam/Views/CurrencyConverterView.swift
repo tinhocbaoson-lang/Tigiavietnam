@@ -14,6 +14,18 @@ struct CurrencyConverterView: View {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
+    private func clearToBlank() {
+        amountText = ""
+        hideKeyboard()
+    }
+
+    private func resetToDefaults() {
+        selectedCurrencyCode = "USD"
+        isVndToForeign = false
+        amountText = "100"
+        hideKeyboard()
+    }
+
     private var supportedRates: [ExchangeRateItem] {
         let preferred = ["USD", "GBP", "EUR", "JPY", "AUD", "SGD"]
         let sorted = rates.sorted { a, b in
@@ -85,6 +97,32 @@ struct CurrencyConverterView: View {
                         .background(Color.blue.opacity(0.12))
                         .foregroundStyle(.blue)
                         .clipShape(Capsule())
+                }
+            }
+
+            HStack(spacing: 8) {
+                Button {
+                    clearToBlank()
+                } label: {
+                    Label("Xóa trắng", systemImage: "eraser")
+                        .font(.caption.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(Color.red.opacity(0.12))
+                        .foregroundStyle(.red)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+
+                Button {
+                    resetToDefaults()
+                } label: {
+                    Label("Mặc định (100 USD)", systemImage: "arrow.counterclockwise")
+                        .font(.caption.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(Color.blue.opacity(0.12))
+                        .foregroundStyle(.blue)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
             }
 
