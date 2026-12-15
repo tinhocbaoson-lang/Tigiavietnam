@@ -1,0 +1,30 @@
+[
+  {
+    "id": "vcb-6m",
+    "bankName": "Vietcombank",
+    "term": "6 tháng",
+    "ratePercent": 3.5,
+    "note": "Tiết kiệm tại quầy"
+  },
+  {
+    "id": "vcb-12m",
+    "bankName": "Vietcombank",
+    "term": "12 tháng",
+    "ratePercent": 4.7,
+    "note": "Tiết kiệm tại quầy"
+  },
+  {
+    "id": "bidv-12m",
+    "bankName": "BIDV",
+    "term": "12 tháng",
+    "ratePercent": 4.7,
+    "note": "Tiết kiệm tại quầy"
+  },
+  {
+    "id": "tcb-12m",
+    "bankName": "Techcombank",
+    "term": "12 tháng",
+    "ratePercent": 4.85,
+    "note": "Online"
+  }
+]
