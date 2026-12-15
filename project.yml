@@ -20,6 +20,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: "$(PRODUCT_BUNDLE_IDENTIFIER)"
         PRODUCT_NAME: "TyGiaVietNam"
         INFOPLIST_KEY_CFBundleDisplayName: "Tỷ Giá Việt Nam"
+        INFOPLIST_KEY_CFBundleDevelopmentRegion: "vi"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_LSApplicationCategoryType: "public.app-category.finance"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

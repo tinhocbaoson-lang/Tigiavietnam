@@ -9,14 +9,8 @@ final class MarketDataService {
     private let session: URLSession
     private let cache: CacheManager
 
-    /// Thay bằng URL raw JSON lãi suất trên repo GitHub của bạn:
-    /// https://raw.githubusercontent.com/<USER>/<REPO>/main/data/interest_rates.json
     var interestRatesURL: URL? = URL(string: "https://raw.githubusercontent.com/tinhocbaoson-lang/Tigiavietnam/main/data/interest_rates.json")
-
-    /// Nguồn giá vàng miễn phí không cần API key
     private let vangTodayURL = URL(string: "https://www.vang.today/api/prices")!
-
-    /// Nguồn tỷ giá miễn phí không cần API key (mở quốc tế USD -> VND, EUR, JPY...)
     private let openExchangeURL = URL(string: "https://open.er-api.com/v6/latest/USD")!
 
     init(session: URLSession = .shared, cache: CacheManager = .shared) {
@@ -26,16 +20,21 @@ final class MarketDataService {
 
     func fetchDashboard(forceRefresh: Bool = false) async -> MarketDashboardData {
         if !forceRefresh, let cached = cache.loadValidCache() {
+            if cache.loadAllHistory().isEmpty {
+                cache.recordSnapshot(dashboard: cached)
+            }
             return cached
         }
 
-        async let ratesTask = fetchExchangeRates()
-        async let goldTask = fetchGoldPrices()
+        let previousCache = cache.loadAnyCache() ?? SampleMarketData.placeholder
+
+        async let ratesTask = fetchExchangeRates(previous: previousCache.exchangeRates)
+        async let goldTask = fetchGoldPrices(previous: previousCache.goldPrices)
         async let interestTask = fetchInterestRates()
 
-        let rates = (try? await ratesTask) ?? cache.loadAnyCache()?.exchangeRates ?? SampleMarketData.placeholder.exchangeRates
-        let gold = (try? await goldTask) ?? cache.loadAnyCache()?.goldPrices ?? SampleMarketData.placeholder.goldPrices
-        let interest = (try? await interestTask) ?? cache.loadAnyCache()?.interestRates ?? SampleMarketData.placeholder.interestRates
+        let rates = (try? await ratesTask) ?? previousCache.exchangeRates
+        let gold = (try? await goldTask) ?? previousCache.goldPrices
+        let interest = (try? await interestTask) ?? previousCache.interestRates
 
         let result = MarketDashboardData(
             exchangeRates: rates,
@@ -45,10 +44,11 @@ final class MarketDataService {
         )
 
         cache.save(result)
+        cache.recordSnapshot(dashboard: result)
         return result
     }
 
-    private func fetchExchangeRates() async throws -> [ExchangeRateItem] {
+    private func fetchExchangeRates(previous: [ExchangeRateItem]) async throws -> [ExchangeRateItem] {
         let (data, response) = try await session.data(from: openExchangeURL)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
               let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -57,65 +57,116 @@ final class MarketDataService {
             throw MarketDataError.invalidResponse
         }
 
-        let updated = (json["time_last_update_utc"] as? String) ?? "open.er-api.com"
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "vi_VN")
+        formatter.dateFormat = "HH:mm 'ngày' dd/MM"
+        let updated = formatter.string(from: .now)
+
         let targets: [(code: String, name: String)] = [
             ("USD", "Đô la Mỹ"),
-            ("EUR", "Euro"),
-            ("JPY", "Yên Nhật"),
             ("GBP", "Bảng Anh"),
+            ("EUR", "Đồng Euro"),
+            ("JPY", "Yên Nhật"),
             ("AUD", "Đô la Úc"),
             ("SGD", "Đô la Singapore"),
             ("KRW", "Won Hàn Quốc"),
             ("CNY", "Nhân dân tệ")
         ]
 
+        let prevMap = Dictionary(uniqueKeysWithValues: previous.map { ($0.currencyCode, $0.sell) })
+
         return targets.compactMap { target in
             guard let perUsd = rates[target.code], perUsd > 0 else { return nil }
             let midVnd = vndPerUsd / perUsd
+            let sellPrice = (midVnd * 1.004).rounded()
+            let prevSell = prevMap[target.code] ?? sellPrice
             return ExchangeRateItem(
                 id: target.code.lowercased(),
                 currencyCode: target.code,
                 currencyName: target.name,
                 buyCash: (midVnd * 0.994).rounded(),
                 buyTransfer: (midVnd * 0.996).rounded(),
-                sell: (midVnd * 1.004).rounded(),
+                sell: sellPrice,
+                previousSell: prevSell,
                 updatedAt: updated
             )
         }
     }
 
-    private func fetchGoldPrices() async throws -> [GoldPriceItem] {
+    private func fetchGoldPrices(previous: [GoldPriceItem]) async throws -> [GoldPriceItem] {
         let (data, response) = try await session.data(from: vangTodayURL)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
               let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw MarketDataError.invalidResponse
         }
 
-        var items: [GoldPriceItem] = []
-        let nowText = ISO8601DateFormatter().string(from: .now)
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "vi_VN")
+        formatter.dateFormat = "HH:mm 'ngày' dd/MM"
+        let nowText = formatter.string(from: .now)
+
+        let prevMap = Dictionary(uniqueKeysWithValues: previous.map { ($0.id, $0.sellPrice) })
+        var barItem: GoldPriceItem?
+        var ringItem: GoldPriceItem?
 
         if let pricesDict = json["prices"] as? [String: [String: Any]] {
             for (key, info) in pricesDict {
-                let buy = (info["buy"] as? Double) ?? Double("\(info["buy"] ?? "")") ?? 0
-                let sell = (info["sell"] as? Double) ?? Double("\(info["sell"] ?? "")") ?? 0
-                let name = (info["name"] as? String) ?? key.uppercased()
-                if buy > 0 || sell > 0 {
-                    items.append(
-                        GoldPriceItem(
-                            id: key,
-                            name: name,
-                            source: "vang.today",
-                            unit: key.lowercased().contains("xau") ? "USD/oz" : "VNĐ/lượng",
-                            buyPrice: buy,
-                            sellPrice: sell,
-                            updatedAt: (info["updated_at"] as? String) ?? nowText
-                        )
+                let lowerKey = key.lowercased()
+                let rawName = (info["name"] as? String) ?? key.uppercased()
+                let lowerName = rawName.lowercased()
+
+                let isRing = lowerKey.contains("nhan") || lowerName.contains("nhẫn")
+                let isBar = lowerKey.contains("sjc") || lowerKey.contains("mieng") || lowerName.contains("miếng") || lowerName.contains("sjc")
+
+                guard isRing || isBar else { continue }
+
+                var buy = (info["buy"] as? Double) ?? Double("\(info["buy"] ?? "")") ?? 0
+                var sell = (info["sell"] as? Double) ?? Double("\(info["sell"] ?? "")") ?? 0
+
+                if sell > 0 && sell < 1_000 {
+                    buy *= 1_000_000
+                    sell *= 1_000_000
+                } else if sell >= 1_000 && sell < 1_000_000 {
+                    buy *= 1_000
+                    sell *= 1_000
+                }
+
+                guard buy > 0 || sell > 0 else { continue }
+
+                if isRing && ringItem == nil {
+                    let prevSell = prevMap["nhan-9999"] ?? sell
+                    ringItem = GoldPriceItem(
+                        id: "nhan-9999",
+                        name: rawName.isEmpty ? "Vàng nhẫn 9999" : rawName,
+                        category: .ring,
+                        source: "vang.today",
+                        unit: "VNĐ/lượng",
+                        buyPrice: buy,
+                        sellPrice: sell,
+                        previousSellPrice: prevSell,
+                        updatedAt: nowText
+                    )
+                } else if isBar && barItem == nil {
+                    let prevSell = prevMap["sjc-bar"] ?? sell
+                    barItem = GoldPriceItem(
+                        id: "sjc-bar",
+                        name: rawName.isEmpty ? "Vàng miếng SJC" : rawName,
+                        category: .bar,
+                        source: "vang.today",
+                        unit: "VNĐ/lượng",
+                        buyPrice: buy,
+                        sellPrice: sell,
+                        previousSellPrice: prevSell,
+                        updatedAt: nowText
                     )
                 }
             }
         }
 
-        return items.isEmpty ? SampleMarketData.placeholder.goldPrices : items
+        let fallbackBar = previous.first(where: { $0.category == .bar }) ?? SampleMarketData.placeholder.goldPrices[0]
+        let fallbackRing = previous.first(where: { $0.category == .ring }) ?? SampleMarketData.placeholder.goldPrices[1]
+
+        return [barItem ?? fallbackBar, ringItem ?? fallbackRing]
     }
 
     private func fetchInterestRates() async throws -> [InterestRateItem] {

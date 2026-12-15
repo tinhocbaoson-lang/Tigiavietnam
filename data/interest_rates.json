@@ -1,30 +1,98 @@
 [
   {
-    "id": "vcb-6m",
+    "id": "vcb-1",
     "bankName": "Vietcombank",
-    "term": "6 tháng",
-    "ratePercent": 3.5,
-    "note": "Tiết kiệm tại quầy"
+    "termMonths": 1,
+    "termLabel": "1 tháng",
+    "ratePercent": 1.6,
+    "note": "Tại quầy"
   },
   {
-    "id": "vcb-12m",
+    "id": "vcb-3",
     "bankName": "Vietcombank",
-    "term": "12 tháng",
-    "ratePercent": 4.7,
-    "note": "Tiết kiệm tại quầy"
+    "termMonths": 3,
+    "termLabel": "3 tháng",
+    "ratePercent": 1.9,
+    "note": "Tại quầy"
   },
   {
-    "id": "bidv-12m",
+    "id": "vcb-6",
+    "bankName": "Vietcombank",
+    "termMonths": 6,
+    "termLabel": "6 tháng",
+    "ratePercent": 2.9,
+    "note": "Tại quầy"
+  },
+  {
+    "id": "vcb-12",
+    "bankName": "Vietcombank",
+    "termMonths": 12,
+    "termLabel": "12 tháng",
+    "ratePercent": 4.6,
+    "note": "Tại quầy"
+  },
+  {
+    "id": "bidv-3",
     "bankName": "BIDV",
-    "term": "12 tháng",
-    "ratePercent": 4.7,
-    "note": "Tiết kiệm tại quầy"
+    "termMonths": 3,
+    "termLabel": "3 tháng",
+    "ratePercent": 2.0,
+    "note": "Tại quầy"
   },
   {
-    "id": "tcb-12m",
+    "id": "bidv-6",
+    "bankName": "BIDV",
+    "termMonths": 6,
+    "termLabel": "6 tháng",
+    "ratePercent": 3.0,
+    "note": "Tại quầy"
+  },
+  {
+    "id": "bidv-12",
+    "bankName": "BIDV",
+    "termMonths": 12,
+    "termLabel": "12 tháng",
+    "ratePercent": 4.7,
+    "note": "Tại quầy"
+  },
+  {
+    "id": "tcb-3",
     "bankName": "Techcombank",
-    "term": "12 tháng",
+    "termMonths": 3,
+    "termLabel": "3 tháng",
+    "ratePercent": 3.35,
+    "note": "Trực tuyến"
+  },
+  {
+    "id": "tcb-6",
+    "bankName": "Techcombank",
+    "termMonths": 6,
+    "termLabel": "6 tháng",
+    "ratePercent": 4.45,
+    "note": "Trực tuyến"
+  },
+  {
+    "id": "tcb-12",
+    "bankName": "Techcombank",
+    "termMonths": 12,
+    "termLabel": "12 tháng",
     "ratePercent": 4.85,
-    "note": "Online"
+    "note": "Trực tuyến"
+  },
+  {
+    "id": "mb-6",
+    "bankName": "MB Bank",
+    "termMonths": 6,
+    "termLabel": "6 tháng",
+    "ratePercent": 4.2,
+    "note": "Trực tuyến"
+  },
+  {
+    "id": "mb-12",
+    "bankName": "MB Bank",
+    "termMonths": 12,
+    "termLabel": "12 tháng",
+    "ratePercent": 4.9,
+    "note": "Trực tuyến"
   }
 ]
